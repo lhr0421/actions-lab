@@ -1,0 +1,42 @@
+name: 02 파일 현황 요약
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Summary에 파일 현황 기록
+        run: |
+          python - <<'PY'
+          import os
+          from collections import Counter
+          from pathlib import Path
+
+          counts = Counter(
+              p.suffix.lower() for p in Path('.').rglob('*')
+              if p.is_file() and '.git' not in p.parts
+          )
+          report = [
+              '## 프로젝트 파일 현황',
+              f"저장소: {os.environ['GITHUB_REPOSITORY']}",
+              f"코드 기준: {os.environ['GITHUB_SHA'][:7]}",
+              '',
+              '| 분류 | 파일 수 |',
+              '| --- | ---: |',
+              f"| 문서 (.md) | {counts['.md']} |",
+              f"| Workflow·설정 (.yaml/.yml) | {counts['.yaml'] + counts['.yml']} |",
+              f"| Python (.py) | {counts['.py']} |",
+          ]
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+              summary.write('\n'.join(report) + '\n')
+          print('Summary에 세 분류의 파일 수를 기록했습니다.')
+          PY
