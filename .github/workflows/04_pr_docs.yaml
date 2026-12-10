@@ -1,0 +1,24 @@
+name: 04 PR 문서 링크 검사
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    name: 문서 링크 검사
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: 문서 링크 확인
+        uses: lycheeverse/lychee-action@v2.9.0
+        with:
+          lycheeVersion: v0.24.2
+          args: --offline --no-progress --verbose 'docs/**/*.md'
+          fail: true
+          failIfEmpty: true
+          jobSummary: true
