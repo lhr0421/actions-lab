@@ -1,0 +1,46 @@
+name: 05 예약 체크리스트 보고서
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+      timezone: Asia/Seoul
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: 남은 일 보고서 생성
+        env:
+          SCHEDULE_CRON: ${{ github.event.schedule }}
+        run: |
+          python - <<'PY'
+          import os
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+
+          lines = Path('docs/daily-checklist.md').read_text(encoding='utf-8').splitlines()
+          pending = [line[6:] for line in lines if line.startswith('- [ ] ')]
+          now = datetime.now(timezone(timedelta(hours=9)))
+          report = [
+              '# 프로젝트 체크리스트 보고서',
+              f'- 보고서 생성(한국): {now:%Y-%m-%d %H:%M:%S %z}',
+              f"- 실행 계기: {os.environ['GITHUB_EVENT_NAME']}",
+              f"- 예약 식: {os.environ['SCHEDULE_CRON'] or '수동 실행'}",
+              f"- 소스 커밋: {os.environ['GITHUB_SHA']}",
+              f'- 남은 항목: {len(pending)}개',
+              '', '## 남은 일',
+          ]
+          report += [f'- {item}' for item in pending] or ['남은 항목이 없습니다.']
+          text = '\n'.join(report) + '\n'
+          print(text)
+          with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as output:
+              output.write(text)
+          PY
