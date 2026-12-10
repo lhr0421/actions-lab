@@ -1,0 +1,16 @@
+name: 00 첫 실행
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: 실행 위치 확인
+        run: |
+          printf '%s\n' 'GitHub가 준비한 runner에서 실행합니다.'
+          printf '저장소: %s\n' "$GITHUB_REPOSITORY"
+          printf '운영체제: %s\n' "$RUNNER_OS"
