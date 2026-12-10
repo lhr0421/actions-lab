@@ -1,0 +1,44 @@
+name: 01 파일 목록 요청
+on:
+  workflow_dispatch:
+    inputs:
+      extension:
+        description: 목록을 확인할 파일 확장자
+        type: choice
+        required: true
+        default: .md
+        options:
+          - .md
+          - .yaml
+          - .py
+
+permissions:
+  contents: read
+
+jobs:
+  list-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: 선택한 확장자의 파일 목록
+        env:
+          EXTENSION: ${{ inputs.extension }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          extension = os.environ['EXTENSION']
+          files = sorted(
+              p.as_posix() for p in Path('.').rglob('*')
+              if p.is_file() and '.git' not in p.parts and p.suffix == extension
+          )
+          print(f'대상 확장자: {extension}')
+          print(f'일치 파일: {len(files)}개')
+          for name in files:
+              print(f'- {name}')
+          PY
