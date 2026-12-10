@@ -1,0 +1,55 @@
+name: 03 파일 보고서 받기
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: 보고서 파일 생성
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          files = sorted(
+              p.as_posix() for p in Path('.').rglob('*')
+              if p.is_file() and not {'.git', 'reports'}.intersection(p.parts)
+          )
+          data = {
+              'repository': os.environ['GITHUB_REPOSITORY'],
+              'commit': os.environ['GITHUB_SHA'],
+              'total_files': len(files),
+              'files': files,
+          }
+          folder = Path('reports')
+          folder.mkdir(exist_ok=True)
+          (folder/'report.json').write_text(
+              json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8'
+          )
+          report = [
+              '# 프로젝트 파일 보고서',
+              f"저장소: {data['repository']}",
+              f"커밋: {data['commit']}",
+              f"전체 파일: {data['total_files']}개", '',
+              *[f'- {name}' for name in files],
+          ]
+          (folder/'report.md').write_text('\n\n'.join(report) + '\n', encoding='utf-8')
+          print('reports/report.md와 reports/report.json을 만들었습니다.')
+          PY
+      - name: 결과 파일 보관
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: project-report-${{ github.run_number }}-${{ github.run_attempt }}
+          path: reports/
+          if-no-files-found: error
+          retention-days: 3
