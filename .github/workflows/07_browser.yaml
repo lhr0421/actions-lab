@@ -1,0 +1,33 @@
+name: 07 브라우저 검사와 화면 기록
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: browser-demo
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: 검사 패키지 설치
+        run: npm ci
+      - name: Chromium 설치
+        run: npx playwright install --with-deps chromium
+      - name: 브라우저 검사
+        run: npm run test:e2e
+      - name: 보고서 보관
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: browser-report-${{ github.run_number }}-${{ github.run_attempt }}
+          path: browser-demo/playwright-report/
+          retention-days: 3

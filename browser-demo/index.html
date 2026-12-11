@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>작은 인사 화면</title>
+<style>
+body { font: 20px/1.6 sans-serif; max-width: 540px; margin: 60px auto; padding: 24px; color: #172b4d; }
+input, button { font: inherit; padding: 10px; margin-top: 12px; }
+button { background: #2259c7; color: white; border: 0; border-radius: 6px; }
+#result { padding: 16px; background: #eef3ff; min-height: 32px; }
+</style>
+<h1>작은 인사 화면</h1>
+<form>
+  <label for="name">이름</label><br>
+  <input id="name" autocomplete="off">
+  <button>인사하기</button>
+</form>
+<p id="result" role="status">이름을 입력하고 인사해 보세요.</p>
+<script>
+document.querySelector('form').addEventListener('submit', event => {
+  event.preventDefault();
+  const name = document.querySelector('#name').value.trim();
+  document.querySelector('#result').textContent = name
+    ? `${name}님, 안녕하세요!`
+    : '이름을 입력해 주세요.';
+});
+</script>
+</html>
