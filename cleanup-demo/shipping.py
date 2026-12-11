@@ -18,3 +18,4 @@ def calculate_shipping( order_total:int, remote_area:bool=False )->int:
     if remote_area :
         fee  +=  REMOTE_AREA_FEE
     return fee
+# <=^오^=>
