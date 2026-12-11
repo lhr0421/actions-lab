@@ -1,0 +1,26 @@
+name: 11 실패 로그와 수정 확인
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: 검색 검사
+        shell: bash
+        run: python -m unittest discover -s debug-demo -v 2>&1 | tee test-output.txt
+      - name: 검사 로그 보관
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: search-log-${{ github.run_number }}-${{ github.run_attempt }}
+          path: test-output.txt
+          retention-days: 3
