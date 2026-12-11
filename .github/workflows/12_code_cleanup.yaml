@@ -1,0 +1,63 @@
+name: 12 Code Cleanup
+
+# 수동 실행만 사용한다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write        # 정리 결과를 제안 브랜치에 push
+  pull-requests: write   # PR 생성·갱신
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    env:
+      TARGET_FILE: cleanup-demo/shipping.py
+      PYTHONDONTWRITEBYTECODE: "1"   # __pycache__ 생성 방지
+    steps:
+      - name: main 코드 가져오기
+        uses: actions/checkout@v6
+        with:
+          ref: main
+
+      # 1) 정리: 사용하지 않는 import 제거 (자동 수정은 기능 파일에만)
+      - name: Ruff 설치 + 사용하지 않는 import 제거
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          args: "check --fix"
+          src: ${{ env.TARGET_FILE }}
+
+      # 2) 정리: 서식 정리 (앞 단계에서 PATH에 설치된 ruff 사용)
+      - name: Ruff 서식 정리
+        run: ruff format "$TARGET_FILE"
+
+      - name: 정리로 바뀐 내용 보기
+        run: git diff --stat && git diff
+
+      # 3) 정리된 코드로 기능 테스트 네 개 실행. 실패하면 이후 단계는 건너뜀
+      - name: 배송비 기능 테스트
+        run: python3 -m unittest discover -s cleanup-demo -v
+
+      # 4) 통과한 경우에만 기능 파일의 정리 결과를 고정 브랜치의 PR로 제안
+      - name: 정리 결과 PR 제안
+        id: cpr
+        uses: peter-evans/create-pull-request@v8
+        with:
+          base: main
+          branch: auto/shipping-cleanup     # 고정 브랜치 → 열린 PR이 있으면 같은 PR 갱신
+          add-paths: cleanup-demo/shipping.py   # 기능 파일만 커밋
+          commit-message: "style: Ruff로 배송비 코드 정리"
+          title: "style: 배송비 코드 자동 정리 (Ruff)"
+          body: |
+            Ruff로 `cleanup-demo/shipping.py`를 자동 정리했습니다.
+            - 사용하지 않는 import 제거 (`ruff check --fix`)
+            - 서식 정리 (`ruff format`)
+
+            정리한 코드로 `cleanup-demo/test_shipping.py`의 테스트 네 개가 통과했습니다.
+            자동 병합하지 않습니다. Files changed에서 계산 조건이 바뀌지 않았는지 확인한 뒤 병합해 주세요.
+          delete-branch: true
+
+      - name: PR 결과
+        run: |
+          echo "operation: ${{ steps.cpr.outputs.pull-request-operation }}"
+          echo "PR: ${{ steps.cpr.outputs.pull-request-url }}"
