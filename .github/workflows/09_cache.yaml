@@ -1,0 +1,34 @@
+name: 09 pip 캐시 재사용
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PIP_CACHE_DIR: ${{ github.workspace }}/.pip-cache
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: pip 다운로드 캐시 복원
+        id: pip-cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: .pip-cache
+          key: ${{ runner.os }}-pip312-demo-v1-${{ hashFiles('cache-demo/requirements.txt') }}
+      - name: 캐시 결과 표시
+        env:
+          CACHE_HIT: ${{ steps.pip-cache.outputs.cache-hit || 'false' }}
+        run: echo "cache-hit=$CACHE_HIT"
+      - name: 패키지 설치
+        run: |
+          python -m venv .venv-cache-demo
+          .venv-cache-demo/bin/python -m pip install -r cache-demo/requirements.txt
+      - name: 설치한 패키지 사용
+        run: .venv-cache-demo/bin/python -c "from packaging.version import Version; print(Version('2.0') > Version('1.9'))"
