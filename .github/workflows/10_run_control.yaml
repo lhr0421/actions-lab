@@ -1,0 +1,29 @@
+name: 10 실행 관리 체험
+on:
+  workflow_dispatch:
+    inputs:
+      wait_seconds:
+        description: 기다릴 시간(초)
+        required: true
+        type: choice
+        options: ['3', '90']
+        default: '3'
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: 대기 작업
+        env:
+          WAIT_SECONDS: ${{ inputs.wait_seconds }}
+        run: |
+          echo "작업 시작: ${WAIT_SECONDS}초 대기"
+          sleep "$WAIT_SECONDS"
+          echo "작업 완료"
